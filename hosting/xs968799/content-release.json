@@ -1,0 +1,14 @@
+{
+  "source_commit": "44cc8f4d2b2c96fd1ede4b8d1028298c4e0eb807",
+  "source_files": {
+    "index.html": "ab64a7e96223a2af1e18356ee3e77548e54cd73d47c59fed20acb79e8ec53ffa",
+    "sitemap.xml": "656c3309030cb1fd414ac157b2ba46e8268aebb59021905fc9bc1ca1e8ac55cb",
+    "guides.css": "39560cbdcbb4ff07650876943978f26c672ed76feecb6bc22fffe033592563bc",
+    "how-to-use.html": "5534eb9bb43093d2a75961fb18625ac1a138e795f859733544821cdc051c249a",
+    "install.html": "72e971fa6282c86229d1c8104129f1cef4b4d55c5403618dd43c609f7a304caf",
+    "exam.html": "3bf34045a073bd0194da5ed0000097c8807fde520058ee04ee6696997afb3530",
+    "study-method.html": "32506b54e30c48f9193914ed205e7c5c5d20a86465848fc6676d1d253ba1f5f6",
+    "administrative-law.html": "bdc6496499f5ed6740e189a4f84f6ab24e98c28c8c1bc5bb19fdc0e58b59d2ab",
+    "civil-law.html": "d080af899265c6d74efb2919f8f909efba4dd10d610bb0e33aefd30cf600252c"
+  }
+}
