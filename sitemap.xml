@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://gyoseishoshipass.com/</loc><lastmod>2026-11-07</lastmod><priority>1.0</priority></url>
+  <url><loc>https://gyoseishoshipass.com/</loc><lastmod>2026-11-29</lastmod><priority>1.0</priority></url>
   <url><loc>https://gyoseishoshipass.com/privacy.html</loc><lastmod>2026-11-07</lastmod><priority>0.4</priority></url>
   <url><loc>https://gyoseishoshipass.com/terms.html</loc><lastmod>2026-11-07</lastmod><priority>0.5</priority></url>
   <url><loc>https://gyoseishoshipass.com/contact.html</loc><lastmod>2026-11-07</lastmod><priority>0.4</priority></url>
   <url><loc>https://gyoseishoshipass.com/sources.html</loc><lastmod>2026-11-07</lastmod><priority>0.5</priority></url>
+  <url><loc>https://gyoseishoshipass.com/how-to-use.html</loc><lastmod>2026-11-29</lastmod><priority>0.6</priority></url>
+  <url><loc>https://gyoseishoshipass.com/install.html</loc><lastmod>2026-11-29</lastmod><priority>0.6</priority></url>
+  <url><loc>https://gyoseishoshipass.com/exam.html</loc><lastmod>2026-11-29</lastmod><priority>0.6</priority></url>
+  <url><loc>https://gyoseishoshipass.com/study-method.html</loc><lastmod>2026-11-29</lastmod><priority>0.6</priority></url>
+  <url><loc>https://gyoseishoshipass.com/administrative-law.html</loc><lastmod>2026-11-29</lastmod><priority>0.6</priority></url>
+  <url><loc>https://gyoseishoshipass.com/civil-law.html</loc><lastmod>2026-11-29</lastmod><priority>0.6</priority></url>
 </urlset>

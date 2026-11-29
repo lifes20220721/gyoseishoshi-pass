@@ -1,0 +1,17 @@
+/* Shared guide navigation; selectors leave the learning application's styles intact. */
+.site-introduction h2 { margin-top: 0; color: #173f5f; font-size: 21px; }
+.site-introduction p { line-height: 1.85; }
+.site-introduction h3 { margin: 24px 0 12px; color: #173f5f; font-size: 17px; }
+.study-guide-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.study-guide-links li { min-width: 0; }
+.study-guide-links a { display: flex; align-items: center; min-height: 48px; height: 100%; padding: 12px 14px; color: #175d83; background: #f2f7f7; border: 1px solid #d7dfdc; border-radius: 9px; text-decoration: none; line-height: 1.7; overflow-wrap: anywhere; }
+.study-guide-links a:hover { border-color: #137c78; text-decoration: underline; }
+.study-guide-links a:focus-visible, .guide-page a:focus-visible { outline: 3px solid #d8a33d; outline-offset: 3px; }
+.guide-page header h1 { line-height: 1.6; overflow-wrap: anywhere; }
+.guide-page article li + li { margin-top: 8px; }
+.guide-page article ul, .guide-page article ol { padding-left: 1.5em; }
+.guide-related { margin: 24px 0 12px; }
+.guide-related h2 { margin-top: 0; }
+.guide-skip-link { position: fixed; top: -100px; left: 12px; z-index: 100; padding: 10px; background: white; }
+.guide-skip-link:focus { top: 12px; }
+@media (max-width: 600px) { .study-guide-links { grid-template-columns: 1fr; } }
