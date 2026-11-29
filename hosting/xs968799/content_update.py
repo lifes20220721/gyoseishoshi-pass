@@ -171,8 +171,9 @@ def main():
                     report['server_files_written'] = True
                 report['ftp_verification'] = engine.verify(remote, {DOMAIN: payload})
                 report['protected'] = verify_protected(remote, originals)
-        if args.action == 'update-content':
-            report['https_verification'] = https_verify({**baseline, **payload})
+        # Also check the DirectoryIndex root URL explicitly. Read-only inspection
+        # after deployment verifies the installed release without any FTP writes.
+        report['https_verification'] = https_verify({**baseline, **payload, '': payload['index.html']})
         report['passed'] = True
     finally:
         args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
