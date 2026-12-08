@@ -21,18 +21,20 @@ const gradle = fs.readFileSync(path.join(projectDir, 'app', 'build.gradle'), 'ut
 const twa = JSON.parse(fs.readFileSync(path.join(projectDir, 'twa-manifest.json'), 'utf8'));
 const assetLinks = JSON.parse(fs.readFileSync(path.join(repoRoot, '.well-known', 'assetlinks.json'), 'utf8'));
 const privacy = fs.readFileSync(path.join(repoRoot, 'privacy.html'), 'utf8');
+const androidManifest = fs.readFileSync(path.join(projectDir, 'app/src/main/AndroidManifest.xml'), 'utf8');
 
 const checks = [
   [twa.packageId === 'com.gyoseishoshipass.app', 'パッケージ名'],
-  [twa.appVersionCode === 3 && /versionCode 3/.test(gradle), 'versionCode 3'],
-  [twa.appVersionName === '1.1.1' && /versionName "1\.1\.1"/.test(gradle), 'バージョン 1.1.1'],
+  [twa.appVersionCode === 4 && /versionCode 4/.test(gradle), 'versionCode 4'],
+  [twa.appVersionName === '1.1.2' && /versionName "1\.1\.2"/.test(gradle), 'バージョン 1.1.2'],
   [/compileSdkVersion 36/.test(gradle) && /targetSdkVersion 36/.test(gradle), 'API 36'],
   [/minSdkVersion 24/.test(gradle), 'Minimum API 24'],
   [!gradle.includes('127.0.0.1') && gradle.includes('https://gyoseishoshipass.com/'), '公開URL'],
   [assetLinks.some((entry) => entry?.target?.package_name === twa.packageId), 'Digital Asset Links'],
   [privacy.includes('Androidアプリ'), 'Android向けプライバシー記載'],
   [twa.features?.playBilling?.enabled === true && gradle.includes('com.google.androidbrowserhelper:billing:1.2.0'), 'Google Play Billing'],
-  [privacy.includes('定期購入の確認'), '定期購入向けプライバシー記載']
+  [privacy.includes('定期購入の確認'), '定期購入向けプライバシー記載'],
+  [androidManifest.includes('.RelatedStoreActivity') && androidManifest.includes('gyoseishoshipass-store'), '関連アプリ専用の起動処理']
 ];
 
 for (const [passed, label] of checks) {
