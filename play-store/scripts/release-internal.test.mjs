@@ -5,10 +5,10 @@ import { releaseInternal } from './release-internal.mjs';
 
 const bundle = Buffer.from('fake-unit-test-bundle');
 const expectedSha256 = createHash('sha256').update(bundle).digest('hex');
-const track = (name, code) => ({ track: name, releases: [{ name: code === 2 ? '1.1.0' : '1.1.1', status: 'completed', versionCodes: [String(code)] }] });
-function fixture({ badUpload = false, changeClosed = false, failUpload = false, existingCode = 2 } = {}) {
+const track = (name, code) => ({ track: name, releases: [{ name: ({2:'1.1.0',3:'1.1.1',4:'1.1.2'})[code], status: 'completed', versionCodes: [String(code)] }] });
+function fixture({ badUpload = false, changeClosed = false, failUpload = false, existingCode = 3 } = {}) {
   const calls = [];
-  let tracks = [track('internal', 2), track('alpha', 2), { track: 'production', releases: [] }];
+  let tracks = [track('internal', 3), track('alpha', 2), { track: 'production', releases: [] }];
   const request = async options => {
     calls.push(options);
     const { method, url } = options;
@@ -17,12 +17,12 @@ function fixture({ badUpload = false, changeClosed = false, failUpload = false, 
     if (method === 'GET' && url.endsWith('/bundles')) return { data: { bundles: [{ versionCode: existingCode }] } };
     if (method === 'POST' && url.endsWith('bundles?uploadType=media')) {
       if (failUpload) throw new Error('UPLOAD_FAILED');
-      return { data: { versionCode: badUpload ? 4 : 3, sha256: expectedSha256 } };
+      return { data: { versionCode: badUpload ? 5 : 4, sha256: expectedSha256 } };
     }
     if (method === 'PUT') {
       assert(url.endsWith('/tracks/internal'));
       tracks[0] = structuredClone(options.data);
-      if (changeClosed) tracks[1] = track('alpha', 3);
+      if (changeClosed) tracks[1] = track('alpha', 4);
     }
     return { data: {} };
   };
@@ -46,7 +46,7 @@ test('inspection does not upload, update tracks, validate or commit', async () =
   assert(!f.calls.some(c => c.method === 'PUT' || c.url.includes('/upload/') || c.url.endsWith(':commit')));
   assert.equal(f.calls.at(-1).method, 'DELETE');
 });
-for (const scenario of [{ badUpload: true }, { changeClosed: true }, { failUpload: true }, { existingCode: 3 }]) {
+for (const scenario of [{ badUpload: true }, { changeClosed: true }, { failUpload: true }, { existingCode: 4 }]) {
   test(`unsafe state ${JSON.stringify(scenario)} never commits and cleans edit`, async () => {
     const f = fixture(scenario);
     await assert.rejects(releaseInternal({ ...f, publish: true, bundle, expectedSha256 }));

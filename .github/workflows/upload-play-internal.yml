@@ -1,10 +1,10 @@
-name: Publish restore-button update to internal testing only
+name: Publish related-app store-link update to internal testing only
 
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: Inspect Play state or publish only versionCode 3 to internal
+        description: Inspect Play state or publish only versionCode 4 to internal
         type: choice
         options: [inspect, publish-internal]
         default: inspect
@@ -40,8 +40,9 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Test transport and internal-only release guards
         run: |
+          python3 scripts/test-store-links.py
           node --test scripts/sealed-bundle.test.mjs scripts/upload-internal.test.mjs scripts/release-internal.test.mjs
-      - name: Open the encrypted signed version 3 bundle
+      - name: Open the encrypted signed version 4 bundle
         if: inputs.action == 'publish-internal'
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -57,7 +58,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gyosei-internal-v3-${{ inputs.action }}-${{ github.run_id }}
+          name: gyosei-internal-v4-${{ inputs.action }}-${{ github.run_id }}
           path: play-store/internal-release-report.json
           if-no-files-found: ignore
           retention-days: 30

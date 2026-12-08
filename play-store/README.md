@@ -6,7 +6,7 @@
 
 - アプリ名: 行政書士PASS
 - パッケージ名: `com.gyoseishoshipass.app`
-- バージョン: `1.1.1`（versionCode `3`、内部テスト向け）
+- バージョン: `1.1.2`（versionCode `4`、内部テスト向け）
 - Target SDK: Android 16 / API 36
 - Minimum SDK: Android 7.0 / API 24
 - 配信URL: `https://gyoseishoshipass.com/`

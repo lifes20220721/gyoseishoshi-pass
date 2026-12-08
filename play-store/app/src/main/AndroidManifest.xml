@@ -24,6 +24,10 @@
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <queries>
+        <package android:name="com.android.vending" />
+    </queries>
+
     
 
     
@@ -157,6 +161,21 @@
             
 
             
+        </activity>
+
+        <activity android:name=".RelatedStoreActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="gyoseishoshipass-store"
+                    android:host="related-app"
+                    android:path="/shihoshoshi" />
+            </intent-filter>
         </activity>
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
