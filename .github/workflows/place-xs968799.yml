@@ -1,12 +1,12 @@
-name: Place prepared PASS sites on old xs968799
+name: Update approved administrative content on xs968799
 
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "Old server only. DNS remains unchanged."
+        description: "Only the footer update in index.html; old xs968799 only."
         type: choice
-        options: [inspect, place-both, place-icons-compat, verify-effective]
+        options: [inspect, update-content]
         default: inspect
         required: true
 
@@ -21,31 +21,47 @@ jobs:
   place:
     if: github.repository == 'lifes20220721/gyoseishoshi-pass' && github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
           ref: 4e1b17f74c02912cf9e26707435281d6189b8ce2
+          path: placement-engine
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2515afb7f9b5655f2f30fc3b77ac26bee11ed97b
+          path: approved-source
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 44cc8f4d2b2c96fd1ede4b8d1028298c4e0eb807
+          path: baseline-source
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Test paired placement and rollback
+      - name: Test existing placement and rollback engine
+        run: python -m unittest discover -s placement-engine/hosting/xs968799 -v
+      - name: Test narrow content update guards and rollback
+        env:
+          PLACEMENT_ENGINE_DIR: ${{ github.workspace }}/placement-engine
+          CONTENT_SOURCE_DIR: ${{ github.workspace }}/approved-source
         run: python -m unittest discover -s hosting/xs968799 -v
-      - name: Validate prepared archives and source freshness
-        run: |
-          python -c "import sys; sys.path.insert(0, 'hosting/xs968799'); from deploy import load_release; print({d: len(f) for d,f in load_release().items()})"
-          python hosting/xs968799/check_source.py
-      - name: Execute selected old-server action
+      - name: Apply the selected administrative-site operation over verified FTPS
         env:
           XSERVER_XS968799_FTP_PASSWORD: ${{ secrets.XSERVER_XS968799_FTP_PASSWORD }}
-          PLACEMENT_ACTION: ${{ inputs.action }}
-        run: python hosting/xs968799/deploy.py --action "$PLACEMENT_ACTION" --report placement-report.json
+          CONTENT_ACTION: ${{ inputs.action }}
+        run: python hosting/xs968799/content_update.py --action "$CONTENT_ACTION" --source approved-source --baseline-source baseline-source --engine placement-engine --report content-placement-report.json
       - name: Save verification evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xs968799-placement-${{ inputs.action }}-${{ github.run_id }}
-          path: placement-report.json
+          name: xs968799-content-${{ inputs.action }}-${{ github.run_id }}
+          path: content-placement-report.json
           if-no-files-found: ignore
           retention-days: 30
