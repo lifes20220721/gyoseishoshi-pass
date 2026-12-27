@@ -101,6 +101,11 @@
   let multiIndex = 0;
   let writtenIndex = 0;
   let multiSelection = [];
+  let navigationKey = window.crypto.randomUUID();
+  let navigationDepth = 0;
+  let restoringNavigation = false;
+  let traversingNavigation = false;
+  const navigationEntries = new Map();
 
   const $ = id => document.getElementById(id);
   const subjectById = id => DATA.subjects.find(subject => subject.id === id);
@@ -140,6 +145,11 @@
   }
 
   function showRoute(nextRoute, options = {}) {
+    if (traversingNavigation && !restoringNavigation) return;
+    if (nextRoute === 'home' && route !== 'home' && !restoringNavigation && options.history !== 'replace') {
+      return navigateHome();
+    }
+    const previousRoute = route;
     route = nextRoute;
     VIEWS.forEach(name => $(`${name}View`).classList.toggle('hidden', name !== nextRoute));
     if (nextRoute === 'home') renderHome();
@@ -147,6 +157,101 @@
     if (nextRoute === 'stats') renderStats();
     window.scrollTo({ top: 0, behavior: options.instant ? 'auto' : 'smooth' });
     document.title = `${routeTitle(nextRoute)} | 行政書士PASS`;
+    if (!restoringNavigation) {
+      if (nextRoute !== previousRoute && options.history !== 'replace') {
+        navigationDepth += 1;
+        for (const depth of navigationEntries.keys()) {
+          if (depth >= navigationDepth) navigationEntries.delete(depth);
+        }
+        rememberNavigation(true);
+      } else rememberNavigation();
+    }
+  }
+
+  // View/session history is transient. The learning-data schema and URL stay unchanged.
+  function rememberNavigation(push = false) {
+    if (restoringNavigation || traversingNavigation) return;
+    navigationEntries.set(navigationDepth, {
+      route, lessonId, multiIndex, writtenIndex, multiSelection: [...multiSelection],
+      session: { ...session, questions: [...session.questions], attempted: new Set(session.attempted) },
+      expandedSubjects: route === 'texts' ? [...$('subjectList').querySelectorAll('.subject-summary')]
+        .flatMap((button, index) => button.getAttribute('aria-expanded') === 'true' ? [index] : []) : []
+    });
+    const entry = { key: navigationKey, depth: navigationDepth, route };
+    if (push) window.history.pushState({ gyopassNavigation: entry }, '');
+    else window.history.replaceState({ ...window.history.state, gyopassNavigation: entry }, '');
+  }
+
+  function currentNavigation() {
+    const entry = window.history.state?.gyopassNavigation;
+    return entry?.key === navigationKey && Number.isInteger(entry.depth)
+      && entry.depth >= 0 && navigationEntries.has(entry.depth) ? entry : null;
+  }
+
+  function resetNavigationHome() {
+    navigationKey = window.crypto.randomUUID();
+    navigationDepth = 0;
+    traversingNavigation = false;
+    navigationEntries.clear();
+    showRoute('home', { instant: true, history: 'replace' });
+  }
+
+  function navigateHome() {
+    const entry = currentNavigation();
+    if (entry && entry.depth > 0) {
+      traversingNavigation = true;
+      window.history.go(-entry.depth);
+    } else resetNavigationHome();
+  }
+
+  function navigateBackTo(target) {
+    const entry = currentNavigation();
+    if (entry) {
+      for (let depth = entry.depth - 1; depth >= 0; depth -= 1) {
+        if (navigationEntries.get(depth)?.route !== target) continue;
+        traversingNavigation = true;
+        window.history.go(depth - entry.depth);
+        return;
+      }
+    } else resetNavigationHome();
+    // A resumed lesson can have no preceding texts/quiz entry: replace it, not append a loop.
+    if (target === 'quiz' && session.questions.length) {
+      setupSubjectSelect();
+      renderQuestion();
+      showRoute('quiz', { history: entry ? 'replace' : undefined });
+    } else showRoute('texts', { history: entry ? 'replace' : undefined });
+  }
+
+  function restoreNavigation(event) {
+    traversingNavigation = false;
+    const entry = event.state?.gyopassNavigation;
+    const saved = entry?.key === navigationKey ? navigationEntries.get(entry.depth) : null;
+    if (!saved) return resetNavigationHome();
+    navigationDepth = entry.depth;
+    restoringNavigation = true;
+    try {
+      lessonId = saved.lessonId;
+      multiIndex = saved.multiIndex;
+      writtenIndex = saved.writtenIndex;
+      session = { ...saved.session, questions: [...saved.session.questions], attempted: new Set(saved.session.attempted) };
+      if (saved.route === 'lesson') openLesson(lessonId, { returnToQuiz: session.returnToQuiz });
+      else if (saved.route === 'quiz') {
+        setupSubjectSelect();
+        renderQuestion();
+        showRoute('quiz', { instant: true });
+      } else if (saved.route === 'multi') renderMulti({ selection: saved.multiSelection });
+      else if (saved.route === 'written') renderWritten();
+      else {
+        showRoute(saved.route, { instant: true });
+        if (saved.route === 'texts') {
+          const buttons = $('subjectList').querySelectorAll('.subject-summary');
+          saved.expandedSubjects.forEach(index => buttons[index]?.click());
+        }
+      }
+    } finally {
+      restoringNavigation = false;
+    }
+    rememberNavigation();
   }
 
   function routeTitle(name) {
@@ -342,6 +447,7 @@
         const open = list.classList.toggle('hidden') === false;
         summary.setAttribute('aria-expanded', String(open));
         summary.lastElementChild.textContent = `${lessons.length}講義・${practiceCount}問 ${open ? '−' : '＋'}`;
+        rememberNavigation();
       });
       card.append(summary, list);
       root.append(card);
@@ -442,7 +548,7 @@
   function moveLesson(direction) {
     const index = DATA.lessons.findIndex(item => item.id === lessonId);
     const next = DATA.lessons[index + direction];
-    if (next) openLesson(next.id);
+    if (next) openLesson(next.id, { returnToQuiz: session.returnToQuiz });
   }
 
   function modeTitle(mode) {
@@ -532,6 +638,7 @@
       };
     }
     setResume('quiz', { mode: session.mode, index: session.index, subject: session.subject, originLessonId: session.originLessonId });
+    if (route === 'quiz') rememberNavigation();
   }
 
   function styleAnsweredButton(button, question, value, saved) {
@@ -554,6 +661,24 @@
     if (!correct) state.wrong.push(question.id);
     saveState();
     renderQuestion();
+    scrollQuestionFeedback(question.id);
+  }
+
+  function scrollQuestionFeedback(questionId) {
+    window.requestAnimationFrame(() => {
+      if (route !== 'quiz' || session.questions[session.index]?.id !== questionId) return;
+      const heading = $('questionFeedback').querySelector('h4');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      heading?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'instant' : 'smooth' });
+    });
+  }
+
+  function appendRelatedLesson(parent, item) {
+    const lesson = lessonById(item.lessonId);
+    const paragraph = document.createElement('p');
+    paragraph.className = 'related-lesson';
+    paragraph.textContent = `関連講義：${subjectById(lesson.subject).name}「${lesson.title}」`;
+    parent.append(paragraph);
   }
 
   function renderFeedback(question, saved) {
@@ -565,7 +690,8 @@
     }
     box.className = `feedback ${saved.correct ? 'correct' : 'wrong'}`;
     const lesson = lessonById(question.lessonId);
-    box.innerHTML = `<h4>${saved.correct ? '正解です' : 'もう一度確認しましょう'}</h4><p>${question.explanation}</p><p><strong>根拠：</strong>${lesson?.title || '関連教材'}</p>`;
+    box.innerHTML = `<h4>${saved.correct ? '正解です' : 'もう一度確認しましょう'}</h4><p>${question.explanation}</p>`;
+    appendRelatedLesson(box, question);
     if (lesson?.sources[0]) {
       const link = document.createElement('a');
       link.href = lesson.sources[0].url;
@@ -615,13 +741,13 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function renderMulti() {
+  function renderMulti(options = {}) {
     const questions = accessibleMulti();
     if (!questions.length) return openPremiumDialog();
     multiIndex = Math.min(Math.max(multiIndex, 0), questions.length - 1);
     const item = questions[multiIndex];
     const saved = state.multiAnswers[item.id];
-    multiSelection = saved?.selection ? [...saved.selection] : [];
+    multiSelection = saved?.selection ? [...saved.selection] : [...(options.selection || [])];
     const root = $('multiContent');
     root.replaceChildren();
     const meta = document.createElement('div');
@@ -665,6 +791,7 @@
     else return showToast('選べる語句は4つです。');
     document.querySelectorAll('[data-multi-word]').forEach(button => button.classList.toggle('active', multiSelection.includes(button.dataset.multiWord)));
     updateMultiAnswerLine();
+    rememberNavigation();
   }
 
   function updateMultiAnswerLine() {
@@ -685,6 +812,7 @@
     const box = document.createElement('div');
     box.className = `feedback ${correct ? 'correct' : 'wrong'}`;
     box.innerHTML = `<h4>${correct ? '正解です' : '解答を確認しましょう'}</h4><p><strong>正答：</strong>${item.answer.join(' ／ ')}</p><p>${item.explanation}</p>`;
+    appendRelatedLesson(box, item);
     appendTrendNote(box, item);
     root.append(box);
   }
@@ -753,6 +881,7 @@
     box.className = 'model-answer';
     const list = item.points.map(point => `<li>${point}</li>`).join('');
     box.innerHTML = `<strong>解答例</strong><p>${item.model}</p><strong>自己採点ポイント</strong><ul>${list}</ul><p>${item.explanation}</p>`;
+    appendRelatedLesson(box, item);
     appendTrendNote(box, item);
     root.append(box);
   }
@@ -907,7 +1036,7 @@
       'start-written': () => { writtenIndex = 0; renderWritten(); },
       'resume': resumeProgress,
       'clear-resume': () => { state.resume = null; saveState(); renderResume(); },
-      'back-to-texts': () => session.returnToQuiz ? (renderQuestion(), showRoute('quiz')) : showRoute('texts'),
+      'back-to-texts': () => navigateBackTo(session.returnToQuiz ? 'quiz' : 'texts'),
       'lesson-prev': () => moveLesson(-1),
       'lesson-next': () => moveLesson(1),
       'lesson-quiz': () => startQuiz('lesson', { originLessonId: lessonId }),
@@ -956,11 +1085,12 @@
     if (event.target.id === 'writtenAnswer') updateWritten(event.target.value);
   });
   registerPwa();
+  window.addEventListener('popstate', restoreNavigation);
   window.addEventListener('gyopass:subscription-change', () => {
     renderMembership();
     if (route === 'texts') renderTexts();
   });
   renderHome();
-  showRoute('home', { instant: true });
+  showRoute('home', { instant: true, history: 'replace' });
   ACCESS?.restorePurchases();
 })();
