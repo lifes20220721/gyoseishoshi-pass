@@ -1,12 +1,12 @@
-name: Publish related-app store-link update to internal testing only
+name: Publish tester-feedback update to internal testing only
 
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: Inspect Play state or publish only versionCode 4 to internal
+        description: Inspect Play state or publish only versionCode 5 to internal
         type: choice
-        options: [inspect, publish-internal]
+        options: [inspect, build-unsigned, publish-internal]
         default: inspect
         required: true
 
@@ -21,7 +21,7 @@ jobs:
   release:
     if: github.repository == 'lifes20220721/gyoseishoshi-pass' && github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: play-store
@@ -42,7 +42,14 @@ jobs:
         run: |
           python3 scripts/test-store-links.py
           node --test scripts/sealed-bundle.test.mjs scripts/upload-internal.test.mjs scripts/release-internal.test.mjs
-      - name: Open the encrypted signed version 4 bundle
+      - uses: android-actions/setup-android@v3
+        if: inputs.action == 'build-unsigned'
+        with:
+          packages: 'platforms;android-36 build-tools;35.0.0'
+      - name: Compile version 5 without substituting an upload signing key
+        if: inputs.action == 'build-unsigned'
+        run: ./gradlew --no-daemon bundleRelease
+      - name: Open the encrypted signed version 5 bundle
         if: inputs.action == 'publish-internal'
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -50,15 +57,24 @@ jobs:
       - name: Verify application version and signed bundle
         run: node scripts/verify-play-store.mjs
       - name: Execute the selected internal-only operation
+        if: inputs.action != 'build-unsigned'
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           RELEASE_ACTION: ${{ inputs.action }}
         run: node scripts/release-internal.mjs "--$RELEASE_ACTION"
+      - name: Save unsigned build for signing with the existing upload key
+        if: inputs.action == 'build-unsigned' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gyosei-v5-unsigned-not-for-play-upload-${{ github.run_id }}
+          path: play-store/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
       - name: Save release and unchanged-track evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gyosei-internal-v4-${{ inputs.action }}-${{ github.run_id }}
+          name: gyosei-internal-v5-${{ inputs.action }}-${{ github.run_id }}
           path: play-store/internal-release-report.json
           if-no-files-found: ignore
           retention-days: 30

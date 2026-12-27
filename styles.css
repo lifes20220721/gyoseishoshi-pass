@@ -184,6 +184,7 @@ progress { width: 100%; height: 8px; margin: 0 0 12px; accent-color: var(--teal)
 .feedback.correct { border-left: 4px solid var(--success); }
 .feedback.wrong { border-left: 4px solid var(--danger); }
 .feedback h4 { margin: 0 0 6px; }
+#questionFeedback h4 { scroll-margin-top: 20px; }
 .feedback p { margin: 5px 0; }
 .feedback a { font-weight: 700; }
 .trend-note { margin-top: 14px; padding: 12px 13px; color: #31576c; background: #edf6f8; border: 1px solid #cce2e7; border-radius: 9px; }

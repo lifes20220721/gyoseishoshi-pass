@@ -25,8 +25,8 @@ const androidManifest = fs.readFileSync(path.join(projectDir, 'app/src/main/Andr
 
 const checks = [
   [twa.packageId === 'com.gyoseishoshipass.app', 'パッケージ名'],
-  [twa.appVersionCode === 4 && /versionCode 4/.test(gradle), 'versionCode 4'],
-  [twa.appVersionName === '1.1.2' && /versionName "1\.1\.2"/.test(gradle), 'バージョン 1.1.2'],
+  [twa.appVersionCode === 5 && /versionCode 5/.test(gradle), 'versionCode 5'],
+  [twa.appVersionName === '1.1.3' && /versionName "1\.1\.3"/.test(gradle), 'バージョン 1.1.3'],
   [/compileSdkVersion 36/.test(gradle) && /targetSdkVersion 36/.test(gradle), 'API 36'],
   [/minSdkVersion 24/.test(gradle), 'Minimum API 24'],
   [!gradle.includes('127.0.0.1') && gradle.includes('https://gyoseishoshipass.com/'), '公開URL'],
