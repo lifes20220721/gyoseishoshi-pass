@@ -1,0 +1,9 @@
+{
+  "source_commit": "ab005ea1d119e97b53f283c7a34a7103c51f7dae",
+  "source_files": {
+    "app.js": "d7cdabddcd7acae44158d7c0a65e8c3f97a6a7369227d93a6b350e37bfe37ef3",
+    "styles.css": "97f2ad5a2a03a64be0a4c23a44bd0741f867100fb91abb19e15700635506bf8f",
+    "service-worker.js": "bf64e2b33a86723b2878135b26336ba363fa762b74377463791ef8056fbc1467",
+    "index.html": "28791aefa29e949828565717bcd1c0530fe4ca945007ef81b8c2f0c2a49ba3d3"
+  }
+}
